@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% block content %}
+{% set sp = spotlight.item %}
+
+<!-- PANTALLA PRINCIPAL: MISIÓN O ENTRENAMIENTO MÁS CERCANO (PRÓXIMOS 14 DÍAS) O PLACEHOLDER -->
+{% set sp_bg = sp.image_url if (sp and sp.has_image) else url_for('static', filename='img/hero_bg.jpg') %}
+<section class="spotlight {{ 'spotlight-training' if sp and sp.is_training else '' }} {{ 'spotlight-placeholder' if spotlight.is_placeholder else '' }}">
+  <div class="spotlight-bg-stage" aria-hidden="true">
+    <div class="spotlight-bg-layer spotlight-bg-base" style="background-image: url('{{ sp_bg }}');"></div>
+    <div class="spotlight-bg-layer spotlight-bg-glitch-a" style="background-image: url('{{ sp_bg }}');"></div>
+    <div class="spotlight-bg-layer spotlight-bg-glitch-b" style="background-image: url('{{ sp_bg }}');"></div>
+    <div class="spotlight-scanlines"></div>
+  </div>
+  <div class="spotlight-overlay"></div>
+
+  <div class="container spotlight-inner">
+    {% if sp %}
+      <div class="spotlight-grid">
+        <div class="spotlight-copy">
+          <div class="spotlight-badges">
+            <span class="urgency-pill urgency-{{ spotlight.urgency_level }}">
+              {{ spotlight.urgency_badge }}
+            </span>
+            <span class="kind-pill {{ 'kind-training' if sp.is_training else 'kind-mission' }}">
+              {{ spotlight.kind_label }}
+            </span>
+            <span class="game-pill">{{ sp.game }}</span>
+          </div>
+
+          {% if spotlight.is_placeholder and spotlight.placeholder_note %}
+            <p class="placeholder-note">{{ spotlight.placeholder_note }}</p>
+          {% endif %}
+
+          <p class="spotlight-kicker">{{ sp.campaign }}</p>
+          <h1 class="spotlight-title">{{ sp.title }}</h1>
+          <p class="spotlight-desc">{{ sp.brief_description }}</p>
+
+          <dl class="spotlight-meta">
+            <div>
+              <dt>Fecha</dt>
+              <dd>{{ (sp.day_name ~ ' ' ~ sp.date) if sp.day_name else sp.date }}</dd>
+            </div>
+            <div>
+              <dt>Mapa</dt>
+              <dd>{{ sp.world }}</dd>
+            </div>
+            {% if spotlight.is_placeholder or sp.state == 'completed' %}
+              <div>
+                <dt>Asistentes</dt>
+                <dd>{{ sp.filled }}</dd>
+              </div>
+            {% else %}
+              <div>
+                <dt>Slots</dt>
+                <dd>{{ sp.total }}</dd>
+              </div>
+            {% endif %}
+            {% if not spotlight.is_placeholder and sp.date_iso %}
+              <div>
+                <dt>Cuenta regresiva</dt>
+                <dd class="countdown" data-countdown data-target="{{ sp.date_iso }}">Próximamente</dd>
+              </div>
+            {% elif sp.editors %}
+              <div>
+                <dt>Edición</dt>
+                <dd>{{ sp.editors }}</dd>
+              </div>
+            {% endif %}
+          </dl>
+
+          <div class="spotlight-actions">
+            {% if sp.url %}
+              <a class="btn {{ 'btn-sol' if sp.is_training else 'btn-primary' }} btn-lg" href="{{ sp.url }}" target="_blank" rel="noopener">
+                {{ 'Ver briefing en el foro' if spotlight.is_placeholder else 'Ver briefing / Inscribirse' }}
+              </a>
+            {% endif %}
+            {% if sp.mission_id %}
+              <button type="button"
+                      class="btn btn-ai btn-lg"
+                      data-ai-summary="{{ sp.mission_id }}"
+                      data-ai-target="spotlightSummaryBox">
+                ✦ Resumen IA
+              </button>
+            {% endif %}
+            {% if not guest_only %}
+              <a class="btn btn-outline btn-lg" href="{{ url_for('calendar_view') }}">Ver calendario</a>
+            {% endif %}
+            <button type="button" class="btn btn-sol-outline btn-lg" data-open-pwa-modal>Alertas</button>
+          </div>
+
+          <div id="spotlightSummaryBox" class="ai-summary-panel is-hidden" aria-live="polite">
+            <div class="ai-summary-head">
+              <span class="ai-tag">INTEL // RESUMEN IA DEL BRIEFING</span>
+              <span class="ai-provider" data-ai-provider></span>
+            </div>
+            <p class="ai-summary-text" data-ai-text></p>
+          </div>
+
+          {% if spotlight.also_soon %}
+            <div class="also-soon">
+              <span class="also-label">También hoy / mañana:</span>
+              {% for extra in spotlight.also_soon %}
+                <a class="also-chip" href="{{ extra.url or url_for('calendar_view') }}" {% if extra.url %}target="_blank" rel="noopener"{% endif %}>
+                  <strong>{{ extra.title }}</strong> · {{ extra.date }} ({{ extra.world }})
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="spotlight-frame">
+          <div class="glitch-media">
+            <img src="{{ sp_bg }}" alt="{{ sp.title }}" class="glitch-base-img"/>
+            <div class="glitch-slice glitch-slice-1" style="background-image: url('{{ sp_bg }}');" aria-hidden="true"></div>
+            <div class="glitch-slice glitch-slice-2" style="background-image: url('{{ sp_bg }}');" aria-hidden="true"></div>
+            <div class="glitch-flash" aria-hidden="true"></div>
+          </div>
+          <div class="spotlight-frame-cap">
+            <span>{{ sp.type }}</span>
+            <span>{{ sp.world }}</span>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-box">
+        <h1>CLAN ARGA</h1>
+        <p>{{ spotlight.placeholder_note }}</p>
+      </div>
+    {% endif %}
+
+  </div>
+  <div class="spotlight-bottom-fade" aria-hidden="true"></div>
+</section>
+
+{% if not guest_only %}
+<div class="section-fade-bridge" aria-hidden="true"></div>
+
+<!-- APARTADO INICIO: TODA LA INFORMACIÓN EXTRA, MÉTRICAS, MISIONES, ENTRENAMIENTOS Y ROLES -->
+<div id="inicio" class="inicio-anchor">
+  <section class="hero">
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+      <img src="{{ url_for('static', filename='img/logo_arga_escudo.png') }}" alt="Clan ArgA Argentina" class="hero-logo"/>
+      <p class="hero-kicker">REPÚBLICA ARGENTINA · SIMULACIÓN TÁCTICA MILITAR</p>
+      <h2>CLAN ARGA</h2>
+
+      <div class="hero-platforms">
+        <span>Arma 3</span>
+        <span class="dot">•</span>
+        <span>Arma Reforger</span>
+        <span class="dot">•</span>
+        <span>Servidores Dedicados</span>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('deployments') }}">Ver próximas misiones</a>
+        <a class="btn btn-sol btn-lg" href="{{ url_for('trainings_view') }}">Entrenamientos</a>
+        <a class="btn btn-outline btn-lg" href="{{ url_for('calendar_view') }}">Calendario</a>
+        <a class="btn btn-outline btn-lg" href="{{ url_for('servers') }}">Servidores</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="metrics-strip">
+    <div class="container">
+      <dl class="metrics-grid">
+        {% for m in metrics %}
+          <div class="metric-card {{ 'metric-sol' if m.accent == 'sol' else '' }}">
+            <dd>{{ m.value }}</dd>
+            <dt>{{ m.label }}</dt>
+          </div>
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">MISIONES CONFIRMADAS</p>
+          <h2>Próximas misiones</h2>
+        </div>
+        <a class="link-more" href="{{ url_for('deployments') }}">Ver todas →</a>
+      </div>
+      <div class="grid-cards">
+        {% for d in upcoming %}
+          <article class="mission-card">
+            <div class="mission-media">
+              <img src="{{ d.image_url }}" alt="{{ d.title }}" loading="lazy"/>
+              <span class="pill pill-confirm">{{ d.status }}</span>
+              <span class="pill pill-game">{{ d.game }}</span>
+            </div>
+            <div class="mission-body">
+              <p class="mission-campaign">{{ d.campaign }}</p>
+              <h3>{{ d.title }}</h3>
+              {% if d.short_description %}
+                <p class="mission-desc">{{ d.short_description }}</p>
+              {% endif %}
+              <dl class="mission-meta">
+                <div><dt>Fecha</dt><dd>{{ d.date }}</dd></div>
+                <div><dt>Mapa</dt><dd>{{ d.world }}</dd></div>
+                <div><dt>Slots</dt><dd>{{ d.total }}</dd></div>
+              </dl>
+              <div class="mission-actions">
+                {% if d.url %}
+                  <a class="btn btn-primary" href="{{ d.url }}" target="_blank" rel="noopener">Ver en el foro</a>
+                {% else %}
+                  <a class="btn btn-outline" href="{{ url_for('calendar_view') }}">Ver en calendario</a>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+        {% else %}
+          <div class="empty-box">
+            <p>No hay misiones próximas confirmadas en este momento.</p>
+            <a class="btn btn-outline" href="{{ url_for('deployments', vista='anteriores') }}">Ver misiones anteriores</a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">HISTORIAL RECIENTE</p>
+          <h2>Últimas misiones realizadas</h2>
+        </div>
+        <a class="link-more" href="{{ url_for('deployments', vista='anteriores') }}">Historial completo →</a>
+      </div>
+      <div class="grid-cards">
+        {% for d in recent %}
+          <article class="mission-card mission-card-past">
+            <div class="mission-media">
+              {% if d.has_image %}
+                <img src="{{ d.image_url }}" alt="{{ d.title }}" loading="lazy"/>
+              {% else %}
+                <img src="{{ url_for('static', filename='img/hero_bg.jpg') }}" alt="{{ d.title }}" loading="lazy"/>
+              {% endif %}
+              <span class="pill pill-done">{{ d.status }}</span>
+              <span class="pill pill-game">{{ d.game }}</span>
+            </div>
+            <div class="mission-body">
+              <p class="mission-campaign">{{ d.campaign }}</p>
+              <h3>{{ d.title }}</h3>
+              <dl class="mission-meta">
+                <div><dt>Fecha</dt><dd>{{ d.date }}</dd></div>
+                <div><dt>Asistentes</dt><dd>{{ d.filled }}</dd></div>
+                <div><dt>Mapa</dt><dd>{{ d.world }}</dd></div>
+              </dl>
+              {% if d.url %}
+                <div class="mission-actions">
+                  <a class="btn btn-outline" href="{{ d.url }}" target="_blank" rel="noopener">Briefing en foro</a>
+                </div>
+              {% endif %}
+            </div>
+          </article>
+        {% else %}
+          <div class="empty-box"><p>Aún no hay misiones realizadas registradas.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-training">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow eyebrow-sol">INSTRUCCIÓN Y DOCTRINA · DÍAS MARTES</p>
+          <h2 class="title-sol">ENTRENAMIENTOS</h2>
+        </div>
+        <a class="link-more" href="{{ url_for('trainings_view') }}">Ver todos los entrenamientos →</a>
+      </div>
+      <div class="grid-cards">
+        {% for t in trainings %}
+          <article class="mission-card training-card">
+            <div class="mission-media training-media">
+              {% if t.has_image %}
+                <img src="{{ t.image_url }}" alt="{{ t.title }}" class="training-bg-blur" loading="lazy"/>
+              {% else %}
+                <img src="{{ url_for('static', filename='img/hero_bg.jpg') }}" alt="{{ t.title }}" class="training-bg-blur" loading="lazy"/>
+              {% endif %}
+              <img src="{{ url_for('static', filename='img/logo_entrenamiento.png') }}" alt="Sección Infantería - Clan ArgA" class="training-emblem-overlay" loading="lazy"/>
+              <span class="pill pill-sol">Martes · {{ t.type }}</span>
+              <span class="pill pill-game">{{ t.game }}</span>
+            </div>
+            <div class="mission-body">
+              <p class="mission-campaign training-tag">{{ t.type }}</p>
+              <h3>{{ t.title }}</h3>
+              <dl class="mission-meta">
+                <div><dt>Fecha</dt><dd>{{ t.date }}</dd></div>
+                <div><dt>Asistentes</dt><dd>{{ t.filled }}</dd></div>
+                <div><dt>Mapa</dt><dd>{{ t.world }}</dd></div>
+              </dl>
+              {% if t.url %}
+                <div class="mission-actions">
+                  <a class="btn btn-sol-outline" href="{{ t.url }}" target="_blank" rel="noopener">Ver en foro</a>
+                </div>
+              {% endif %}
+            </div>
+          </article>
+        {% else %}
+          <div class="empty-box"><p>No hay entrenamientos de días martes registrados.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">PERSONAL ACTIVO ({{ active_count }} ACTIVOS · {{ reserve_count }} EN RESERVA)</p>
+          <h2>Roles de combate principales</h2>
+        </div>
+      </div>
+      <div class="roles-grid">
+        {% for r in main_roles %}
+          <div class="role-card">
+            <span class="role-label">{{ r.name }}</span>
+            <strong class="role-count">{{ r.count }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="pwa-banner">
+        <div>
+          <p class="eyebrow eyebrow-sol">APLICACIÓN MÓVIL Y NOTIFICACIONES</p>
+          <h2>No te pierdas ninguna misión confirmada</h2>
+          <p class="banner-sub">
+            Instalá Clan ArgA en tu celular y activá las notificaciones push para recibir un aviso automático el día anterior y el mismo día de cada misión confirmada.
+          </p>
+        </div>
+        <div class="pwa-banner-actions">
+          <button type="button" class="btn btn-sol btn-lg" data-open-pwa-modal>🔔 Configurar alertas / App</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

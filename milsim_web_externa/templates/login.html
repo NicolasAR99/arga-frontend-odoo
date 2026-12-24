@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#060a10"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <title>Acceso — Clan ArgA</title>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/icon-192.png') }}"/>
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-192.png') }}"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}"/>
+</head>
+<body class="login-body">
+  <div class="ar-stripe login-stripe" aria-hidden="true"></div>
+
+  <!-- FONDO ROTATIVO DE LAS ÚLTIMAS 10 MISIONES CON EFECTOS ESPECIALES -->
+  <div class="login-bg-stage" id="loginBgStage" aria-hidden="true">
+    {% if slides %}
+      {% for s in slides %}
+        {% set fx_list = ['fx-kenburns', 'fx-glitch', 'fx-nvg', 'fx-pan', 'fx-pulse'] %}
+        {% set fx_class = fx_list[loop.index0 % 5] %}
+        <div class="login-slide {{ fx_class }} {{ 'is-active' if loop.first else '' }}"
+             data-slide-idx="{{ loop.index0 }}"
+             data-title="{{ s.title }}"
+             data-world="{{ s.world }}"
+             data-date="{{ s.date }}"
+             data-game="{{ s.game }}">
+          <div class="login-slide-img" style="background-image: url('{{ s.image_url }}');"></div>
+          {% if fx_class == 'fx-glitch' %}
+            <div class="login-slide-glitch-a" style="background-image: url('{{ s.image_url }}');"></div>
+            <div class="login-slide-glitch-b" style="background-image: url('{{ s.image_url }}');"></div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="login-slide fx-kenburns is-active"
+           data-slide-idx="0"
+           data-title="Clan ArgA"
+           data-world="República Argentina"
+           data-date=""
+           data-game="Arma 3 / Reforger">
+        <div class="login-slide-img" style="background-image: url('{{ url_for('static', filename='img/hero_bg.jpg') }}');"></div>
+      </div>
+    {% endif %}
+    <div class="login-bg-grid"></div>
+    <div class="login-bg-vignette"></div>
+  </div>
+
+  <!-- HUD DISCRETO DE MISIÓN EN PANTALLA -->
+  <div class="login-hud" id="loginHud" aria-live="polite">
+    <span class="login-hud-dot"></span>
+    <span class="login-hud-label">ARCHIVO TÁCTICO</span>
+    <strong id="hudTitle">{{ slides[0].title if slides else 'Clan ArgA' }}</strong>
+    <span id="hudMeta">{{ (slides[0].world ~ ' · ' ~ slides[0].date) if slides else 'Simulación Táctica Argentina' }}</span>
+  </div>
+
+  <!-- TARJETA DE ACCESO -->
+  <main class="login-center">
+    <section class="login-card">
+      <div class="login-card-head">
+        <img src="{{ url_for('static', filename='img/logo_arga.png') }}" alt="Clan ArgA" class="login-logo"/>
+        <p class="eyebrow eyebrow-sol">ACCESO RESTRINGIDO // CLAN ARGA</p>
+        <h1>INGRESO DE PERSONAL</h1>
+        <p class="login-sub">Iniciá sesión con tu cuenta de miembro de <strong>Clan ArgA</strong>.</p>
+      </div>
+
+      {% if error %}
+        <div class="login-error" role="alert">
+          <strong>ACCESO DENEGADO:</strong> {{ error }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('login_view') }}" class="login-form" autocomplete="on">
+        <input type="hidden" name="next" value="{{ next_url }}"/>
+
+        <label class="login-field">
+          <span>Usuario o Email</span>
+          <input type="text"
+                 name="username"
+                 value="{{ username }}"
+                 placeholder="tu_usuario@dominio.com"
+                 required
+                 autofocus
+                 autocomplete="username"/>
+        </label>
+
+        <label class="login-field">
+          <span>Contraseña</span>
+          <input type="password"
+                 name="password"
+                 placeholder="••••••••••••"
+                 required
+                 autocomplete="current-password"/>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-lg login-submit">
+          Autenticar e ingresar
+        </button>
+      </form>
+
+      <div class="login-divider"><span>o acceso rápido</span></div>
+      <form method="post" action="{{ url_for('guest_login') }}" class="guest-form">
+        <button type="submit" class="btn btn-sol-outline btn-lg login-guest-btn">
+          Ingresar como invitado
+        </button>
+        <p class="guest-note">Solo muestra la próxima o última misión y permite activar notificaciones.</p>
+      </form>
+
+      <div class="login-foot">
+        <span>Sistema de Acceso ArgA</span>
+        <span>CLAN ARGA · AR</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".login-slide"));
+      if (slides.length <= 1) return;
+
+      const hudTitle = document.getElementById("hudTitle");
+      const hudMeta = document.getElementById("hudMeta");
+      let current = 0;
+
+      setInterval(() => {
+        slides[current].classList.remove("is-active");
+        current = (current + 1) % slides.length;
+        const nextSlide = slides[current];
+        nextSlide.classList.add("is-active");
+
+        if (hudTitle) hudTitle.textContent = nextSlide.dataset.title || "Clan ArgA";
+        if (hudMeta) {
+          const w = nextSlide.dataset.world || "";
+          const d = nextSlide.dataset.date || "";
+          hudMeta.textContent = d ? `${w} · ${d}` : w;
+        }
+      }, 6000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Error de conexión — Clan ArgA{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="empty-box">
+      <h2>Servicio temporalmente no disponible</h2>
+      <p>{{ error_message }}</p>
+      <p>Ocurrió un inconveniente al obtener la información del sistema. Intentá nuevamente en unos momentos.</p>
+      <a class="btn btn-primary" href="{{ url_for('home') }}">Reintentar</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

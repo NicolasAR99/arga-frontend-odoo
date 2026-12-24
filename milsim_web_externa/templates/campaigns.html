@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Campañas — Clan ArgA{% endblock %}
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <p class="eyebrow">CICLOS DE MISIONES</p>
+    <h1>Campañas de Clan ArgA</h1>
+    <p class="banner-sub">Campañas activas e históricas de la comunidad.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="grid-cards">
+      {% for c in campaigns %}
+        {% set initial_img = c.image_url if c.has_image else url_for('static', filename='img/hero_bg.jpg') %}
+        <article class="mission-card campaign-card"
+                 data-campaign-gallery='{{ c.gallery|tojson|e }}'>
+          <div class="mission-media campaign-media">
+            <img src="{{ initial_img }}" alt="{{ c.name }}" class="campaign-img campaign-img-a is-active" loading="lazy"/>
+            <img src="{{ initial_img }}" alt="{{ c.name }}" class="campaign-img campaign-img-b" aria-hidden="true" loading="lazy"/>
+            <span class="pill pill-confirm">{{ c.type }}</span>
+            {% if c.gallery|length > 1 %}
+              <span class="pill pill-gallery-count" data-gallery-counter>1 / {{ c.gallery|length }}</span>
+            {% endif %}
+            <div class="campaign-slide-caption" data-gallery-caption></div>
+          </div>
+          <div class="mission-body">
+            <h3>{{ c.name }}</h3>
+            <dl class="mission-meta">
+              <div><dt>Misiones</dt><dd>{{ c.mission_count }}</dd></div>
+              <div><dt>Tipo</dt><dd>{{ c.type }}</dd></div>
+            </dl>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-box"><p>No hay campañas cargadas.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

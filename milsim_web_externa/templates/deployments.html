@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Misiones — Clan ArgA{% endblock %}
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <p class="eyebrow">MISIONES · CLAN ARGA</p>
+    <h1>{{ 'Historial de misiones' if view == 'anteriores' else 'Próximas misiones' }}</h1>
+    <p class="banner-sub">
+      {% if view == 'anteriores' %}
+        Historial de misiones finalizadas y registro de asistencia.
+      {% else %}
+        Misiones confirmadas próximas a desplegarse.
+      {% endif %}
+    </p>
+    <div class="filter-bar">
+      <a class="tab {{ 'active' if view != 'anteriores' else '' }}" href="{{ url_for('deployments', vista='proximas') }}">
+        Próximas ({{ upcoming|length }})
+      </a>
+      <a class="tab {{ 'active' if view == 'anteriores' else '' }}" href="{{ url_for('deployments', vista='anteriores') }}">
+        Anteriores ({{ past|length }})
+      </a>
+      <a class="tab" href="{{ url_for('calendar_view') }}">Ver en calendario</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="grid-cards">
+      {% for d in items %}
+        <article class="mission-card">
+          <div class="mission-media">
+            {% if d.has_image %}
+              <img src="{{ d.image_url }}" alt="{{ d.title }}" loading="lazy"/>
+            {% else %}
+              <img src="{{ url_for('static', filename='img/hero_bg.jpg') }}" alt="{{ d.title }}" loading="lazy"/>
+            {% endif %}
+            <span class="pill {{ 'pill-confirm' if d.state == 'confirm' else 'pill-done' }}">{{ d.status }}</span>
+            <span class="pill pill-game">{{ d.game }}</span>
+          </div>
+          <div class="mission-body">
+            <p class="mission-campaign">{{ d.campaign }}</p>
+            <h3>{{ d.title }}</h3>
+            {% if d.short_description %}
+              <p class="mission-desc">{{ d.short_description }}</p>
+            {% endif %}
+            <dl class="mission-meta">
+              <div><dt>Fecha</dt><dd>{{ d.date }}</dd></div>
+              {% if d.state == 'completed' %}
+                <div><dt>Asistentes</dt><dd>{{ d.filled }}</dd></div>
+              {% else %}
+                <div><dt>Slots</dt><dd>{{ d.total }}</dd></div>
+              {% endif %}
+              <div><dt>Mapa</dt><dd>{{ d.world }}</dd></div>
+            </dl>
+            {% if d.editors %}
+              <p class="mission-editors">Edición: {{ d.editors }}</p>
+            {% endif %}
+            <div class="mission-actions">
+              {% if d.url %}
+                <a class="btn btn-primary" href="{{ d.url }}" target="_blank" rel="noopener">Abrir en foro</a>
+              {% endif %}
+              {% if d.mission_id %}
+                <button type="button" class="btn btn-ai" data-ai-modal="{{ d.mission_id }}">✦ Resumen IA</button>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-box">
+          <p>No hay misiones para mostrar en esta vista.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

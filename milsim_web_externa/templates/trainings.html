@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Entrenamientos — Clan ArgA{% endblock %}
+{% block content %}
+<section class="page-banner banner-training">
+  <div class="container">
+    <p class="eyebrow eyebrow-sol">ENTRENAMIENTOS REALIZADOS · DÍAS MARTES</p>
+    <h1 class="title-sol">ENTRENAMIENTOS</h1>
+    <p class="banner-sub">
+      Historial de entrenamientos de los días <strong>martes</strong> ({{ total_count }} realizados).
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="grid-cards">
+      {% for t in trainings %}
+        <article class="mission-card training-card">
+          <div class="mission-media training-media">
+            {% if t.has_image %}
+              <img src="{{ t.image_url }}" alt="{{ t.title }}" class="training-bg-blur" loading="lazy"/>
+            {% else %}
+              <img src="{{ url_for('static', filename='img/hero_bg.jpg') }}" alt="{{ t.title }}" class="training-bg-blur" loading="lazy"/>
+            {% endif %}
+            <img src="{{ url_for('static', filename='img/logo_entrenamiento.png') }}" alt="Sección Infantería - Clan ArgA" class="training-emblem-overlay" loading="lazy"/>
+            <span class="pill pill-sol">Martes · {{ t.type }}</span>
+            <span class="pill pill-game">{{ t.game }}</span>
+          </div>
+          <div class="mission-body">
+            <p class="mission-campaign training-tag">{{ t.type }}</p>
+            <h3>{{ t.title }}</h3>
+            {% if t.short_description %}
+              <p class="mission-desc">{{ t.short_description }}</p>
+            {% endif %}
+            <dl class="mission-meta">
+              <div><dt>Fecha</dt><dd>{{ t.date }}</dd></div>
+              <div><dt>Asistentes</dt><dd>{{ t.filled }}</dd></div>
+              <div><dt>Mapa</dt><dd>{{ t.world }}</dd></div>
+            </dl>
+            {% if t.url %}
+              <div class="mission-actions">
+                <a class="btn btn-sol-outline" href="{{ t.url }}" target="_blank" rel="noopener">Abrir en foro</a>
+              </div>
+            {% endif %}
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-box"><p>No hay entrenamientos registrados en este momento.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

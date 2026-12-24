@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Estructura — Clan ArgA{% endblock %}
+{% block content %}
+
+{% macro render_org_node(node, depth=0) %}
+<li class="org-tree-item {{ 'org-disposicion-item is-hidden' if node.is_disposicion else '' }} {{ 'org-reserva-cy-item is-hidden' if node.is_reserva_cy else '' }}" {% if node.is_disposicion %}data-disposicion="true"{% endif %} {% if node.is_reserva_cy %}data-reserva-cy="true"{% endif %}>
+  <div class="org-node-stack">
+    <article class="org-card org-level-{{ node.level }}" data-org-node>
+      <div class="org-card-top">
+        <div class="org-card-id">
+          {% if node.has_logo %}
+            <img src="{{ node.logo_url }}" alt="{{ node.name }}" class="org-emblem" loading="lazy"/>
+          {% else %}
+            <span class="org-emblem-fallback">{{ node.name[:2]|upper }}</span>
+          {% endif %}
+          <div class="org-card-titles">
+            <span class="org-level-tag">{{ node.level_label }}</span>
+            <h3>{{ node.name }}</h3>
+          </div>
+        </div>
+        <span class="org-count-badge" title="Efectivos directos">{{ node.direct_count }}</span>
+      </div>
+
+      {% if node.responsible %}
+        <div class="org-leader-box" data-member-item data-cat="{{ node.responsible.category_key }}" data-name="{{ node.responsible.name|lower }}">
+          <span class="leader-role">{{ 'COMANDANTE' if depth == 0 else 'LÍDER' }}</span>
+          <span class="member-rank">{{ node.responsible.rank_code or '—' }}</span>
+          <strong class="member-name">{{ node.responsible.name }}</strong>
+        </div>
+      {% endif %}
+
+      {# Si es nodo que NO es raíz, el sub-líder va dentro de la misma caja #}
+      {% if node.sub_responsible and depth > 0 %}
+        <div class="org-leader-box org-subleader-box" data-member-item data-cat="{{ node.sub_responsible.category_key }}" data-name="{{ node.sub_responsible.name|lower }}">
+          <span class="leader-role">SUB</span>
+          <span class="member-rank">{{ node.sub_responsible.rank_code or '—' }}</span>
+          <strong class="member-name">{{ node.sub_responsible.name }}</strong>
+        </div>
+      {% endif %}
+
+      {% if node.members %}
+        <ul class="org-roster-list">
+          {% for m in node.members %}
+            <li class="org-member cat-{{ m.category_key }}" data-member-item data-cat="{{ m.category_key }}" data-name="{{ m.name|lower }}">
+              <span class="member-rank">{{ m.rank_code or '—' }}</span>
+              <span class="member-name">{{ m.name }}</span>
+              <span class="member-cat">{{ 'ACT' if m.category_key == 'activo' else ('RES' if m.category_key == 'reserva' else m.category_label[:3]|upper) }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% elif not node.responsible and not node.sub_responsible and not node.children %}
+        <p class="org-empty">Sin efectivos asignados.</p>
+      {% endif %}
+    </article>
+
+    {# En el nodo raíz (ej. Comandancia), si hay sub-responsable (ej. Jaairo),
+       se muestra como segundo escalón vertical conectado debajo del comandante #}
+    {% if depth == 0 and node.sub_responsible %}
+      <div class="org-subcommand-link" aria-hidden="true"></div>
+      <article class="org-card org-level-subcommand" data-member-item data-cat="{{ node.sub_responsible.category_key }}" data-name="{{ node.sub_responsible.name|lower }}">
+        <div class="org-leader-box org-subleader-box">
+          <span class="leader-role">SUB-COMANDANTE</span>
+          <span class="member-rank">{{ node.sub_responsible.rank_code or '—' }}</span>
+          <strong class="member-name">{{ node.sub_responsible.name }}</strong>
+        </div>
+      </article>
+    {% endif %}
+  </div>
+
+  {% if node.children %}
+    <ul class="org-h-children">
+      {% for child in node.children %}
+        {{ render_org_node(child, depth + 1) }}
+      {% endfor %}
+    </ul>
+  {% endif %}
+</li>
+{% endmacro %}
+
+<section class="page-banner">
+  <div class="container">
+    <p class="eyebrow">ORBAT // ORGANIGRAMA MILITAR</p>
+    <div class="cal-header">
+      <h1>ESTRUCTURA MILITAR</h1>
+      <div class="org-stats-strip">
+        <div class="org-stat"><strong>{{ structure.platoon_count }}</strong><span>PELOTONES</span></div>
+        <div class="org-stat"><strong>{{ structure.squad_count }}</strong><span>ESCUADRAS</span></div>
+        <div class="org-stat"><strong>{{ active_count }}</strong><span>ACTIVOS</span></div>
+        <div class="org-stat org-stat-sol"><strong>{{ reserve_count }}</strong><span>RESERVA</span></div>
+      </div>
+    </div>
+    <p class="banner-sub">
+      Cadena de mando oficial, pelotones y escuadras de Clan ArgA.
+    </p>
+    <div class="org-toolbar">
+      <div class="filter-bar">
+        <button type="button" class="tab active" data-org-filter="all">Todos</button>
+        <button type="button" class="tab" data-org-filter="activo">Solo Activos</button>
+        <button type="button" class="tab" data-org-filter="reserva">Solo Reserva</button>
+        <button type="button" class="tab tab-toggle" id="btnToggleDisposicion" aria-pressed="false">
+          Ver a disposición de la sección
+        </button>
+        <button type="button" class="tab tab-toggle" id="btnToggleReservaCY" aria-pressed="false">
+          Ver Reserva Cóndor / Yaguar
+        </button>
+      </div>
+      <div class="org-zoom-controls" aria-label="Controles de zoom del organigrama">
+        <button type="button" class="btn btn-primary btn-sm" id="btnOrgFit" title="Ajustar toda la estructura en pantalla">
+          ⛶ Zoom completo
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnOrgZoomOut" title="Alejar">−</button>
+        <span class="org-zoom-readout" id="orgZoomReadout">100%</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnOrgZoomIn" title="Ver más de cerca">+</button>
+        <button type="button" class="btn btn-sol-outline btn-sm" id="btnOrgCloseUp" title="Ver de cerca (115%)">
+          🔍 Ver de cerca
+        </button>
+      </div>
+      <div class="org-search-wrap">
+        <input type="search" id="orgSearch" class="org-search" placeholder="Buscar por indicativo / nombre..." autocomplete="off"/>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section org-section">
+  <div class="org-viewport" id="orgViewport">
+    {% if structure.roots %}
+      <div class="org-zoom-stage" id="orgZoomStage">
+        <div class="org-chart-canvas" id="orgChartCanvas">
+        <ul class="org-h-tree">
+          {% for root_node in structure.roots %}
+            {{ render_org_node(root_node, 0) }}
+          {% endfor %}
+        </ul>
+        </div>
+      </div>
+    {% else %}
+      <div class="container">
+        <div class="empty-box">
+          <p>No hay unidades disponibles en este momento.</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</section>
+{% endblock %}

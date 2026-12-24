@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#060a10"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Clan ArgA"/>
+  <title>{% block title %}Clan ArgA — Simulación Táctica Argentina{% endblock %}</title>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/icon-192.png') }}"/>
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-192.png') }}"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}"/>
+  <script defer src="{{ url_for('static', filename='js/site.js') }}"></script>
+</head>
+<body>
+  <div class="ar-stripe" aria-hidden="true"></div>
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a class="brand" href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='img/logo_arga.png') }}" alt="Clan ArgA Argentina" class="brand-logo"/>
+        <span class="brand-tag">SIMULACIÓN TÁCTICA // AR</span>
+      </a>
+
+      <div class="mobile-bar-controls">
+        <button type="button" class="btn-icon-mobile" data-open-pwa-modal aria-label="Alertas y App" title="Alertas">
+          🔔
+        </button>
+        <button type="button"
+                id="btnMobileMenu"
+                class="btn-hamburger"
+                aria-label="Abrir menú de navegación"
+                aria-expanded="false"
+                aria-controls="mobileNavDrawer">
+          <span class="hb-line"></span>
+          <span class="hb-line"></span>
+          <span class="hb-line"></span>
+        </button>
+      </div>
+
+      <div class="nav-drawer" id="mobileNavDrawer">
+        {% if is_guest %}
+          <div class="guest-header-pill">MODO INVITADO</div>
+        {% else %}
+          <nav class="main-nav" aria-label="Navegación principal">
+            <a href="{{ url_for('home') }}" class="{{ 'active' if active_nav == 'home' else '' }}">Inicio</a>
+            <a href="{{ url_for('deployments') }}" class="{{ 'active' if active_nav == 'deployments' else '' }}">Misiones</a>
+            <a href="{{ url_for('trainings_view') }}" class="nav-training {{ 'active' if active_nav == 'trainings' else '' }}">Entrenamientos</a>
+            <a href="{{ url_for('structure_view') }}" class="{{ 'active' if active_nav == 'structure' else '' }}">Estructura</a>
+            <a href="{{ url_for('calendar_view') }}" class="{{ 'active' if active_nav == 'calendar' else '' }}">Calendario</a>
+            <a href="{{ url_for('campaigns') }}" class="{{ 'active' if active_nav == 'campaigns' else '' }}">Campañas</a>
+            <a href="{{ url_for('servers') }}" class="{{ 'active' if active_nav == 'servers' else '' }}">Servidores</a>
+          </nav>
+        {% endif %}
+        <div class="header-actions">
+          <button type="button" id="btnNotifyHeader" class="btn btn-sol-outline" title="Recibir avisos de misiones">
+            Alertas
+          </button>
+          <button type="button" id="btnInstallApp" class="btn btn-outline" style="display:none;">
+            Instalar App
+          </button>
+          {% if is_guest %}
+            <a class="btn btn-primary" href="{{ url_for('logout_view') }}">Iniciar sesión</a>
+          {% else %}
+            <a class="btn btn-primary" href="https://foro.clanarga.com.ar" target="_blank" rel="noopener">Foro</a>
+            {% if current_user %}
+              <a class="btn btn-logout" href="{{ url_for('logout_view') }}" title="Sesión activa: {{ current_user.name }}">
+                Salir ({{ current_user.name.split()[0] }})
+              </a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="{{ url_for('static', filename='img/logo_arga.png') }}" alt="Clan ArgA" class="footer-logo"/>
+        <p>Comunidad Argentina de Simulación Militar · Arma 3 &amp; Arma Reforger</p>
+      </div>
+      <div class="footer-links">
+        {% if is_guest %}
+          <a href="{{ url_for('logout_view') }}">Acceso de miembros</a>
+        {% else %}
+          <a href="{{ url_for('deployments') }}">Misiones</a>
+          <a href="{{ url_for('trainings_view') }}">Entrenamientos</a>
+          <a href="{{ url_for('structure_view') }}">Estructura</a>
+          <a href="{{ url_for('calendar_view') }}">Calendario</a>
+          <a href="{{ url_for('campaigns') }}">Campañas</a>
+          <a href="{{ url_for('servers') }}">Servidores</a>
+          <a href="https://panel.clanarga.com.ar" target="_blank" rel="noopener">Panel ArgA</a>
+        {% endif %}
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal App Móvil & Notificaciones -->
+  <dialog id="pwaModal" class="mission-modal">
+    <div class="modal-card modal-pwa">
+      <button type="button" class="modal-close" id="closePwaModal" aria-label="Cerrar">×</button>
+      <div class="modal-body">
+        <p class="eyebrow eyebrow-sol">COMMS // APP MÓVIL Y ALERTAS</p>
+        <h3>Alertas de despliegue</h3>
+        <p class="mission-desc">
+          Activá las notificaciones para recibir un aviso automático cuando haya una <strong>misión confirmada para hoy o mañana</strong>. También podés instalar esta web como app en tu celular.
+        </p>
+        <p id="pushStatusText" class="push-status">Estado: verificando...</p>
+        <div class="pwa-actions">
+          <button type="button" id="btnTogglePush" class="btn btn-primary">Activar notificaciones</button>
+          <button type="button" id="btnTestPush" class="btn btn-sol-outline">Probar aviso</button>
+          <button type="button" id="btnInstallModal" class="btn btn-outline" style="display:none;">Instalar App</button>
+        </div>
+        <div class="ios-hint">
+          <strong>Instalación rápida:</strong>
+          <ul>
+            <li><strong>Android (Chrome / Edge):</strong> tocá <em>"Instalar App"</em> o menú ⋮ → <em>"Instalar aplicación"</em>.</li>
+            <li><strong>iPhone (Safari):</strong> tocá Compartir → <em>"Agregar a inicio"</em> y abrí la app para activar alertas.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Resumen IA de Briefing -->
+  <dialog id="aiSummaryModal" class="mission-modal">
+    <div class="modal-card modal-pwa">
+      <button type="button" class="modal-close" id="closeAiModal" aria-label="Cerrar">×</button>
+      <div class="modal-body">
+        <p class="eyebrow eyebrow-sol">INTEL // RESUMEN IA DEL BRIEFING</p>
+        <h3 id="aiModalTitle">Analizando briefing...</h3>
+        <p id="aiModalText" class="ai-summary-text">Generando resumen táctico...</p>
+        <p id="aiModalProvider" class="push-status"></p>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

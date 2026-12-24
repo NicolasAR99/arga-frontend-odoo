@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Servidores — Clan ArgA{% endblock %}
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <p class="eyebrow">INFRAESTRUCTURA EN VIVO // CLAN ARGA</p>
+    <div class="cal-header">
+      <h1>Servidores activos</h1>
+      <div class="cal-nav">
+        <a class="btn btn-primary" href="{{ url_for('servers', refresh=1) }}">↻ Actualizar estado</a>
+      </div>
+    </div>
+    <p class="banner-sub">
+      <strong>{{ servers.online_total }}</strong> servidor{{ '' if servers.online_total == 1 else 'es' }} encendido{{ '' if servers.online_total == 1 else 's' }} en este momento · Última consulta: {{ servers.checked_at }}
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">SERVIDORES ENCENDIDOS</p>
+        <h2>Arma Reforger</h2>
+      </div>
+    </div>
+    <div class="servers-grid">
+      {% for s in servers.reforger %}
+        <article class="server-card server-on">
+          <div class="server-top">
+            <span class="status-badge status-on">
+              <span class="status-dot"></span> ON
+            </span>
+            <span class="server-type">{{ s.type }}</span>
+          </div>
+          <h3>{{ s.name }}</h3>
+          <dl class="server-meta">
+            <div>
+              <dt>Mapa / Escenario</dt>
+              <dd>{{ s.scenario }}</dd>
+            </div>
+            {% if s.mission_name %}
+              <div>
+                <dt>Misión vinculada</dt>
+                <dd>{{ s.mission_name }}</dd>
+              </div>
+            {% endif %}
+            <div class="server-meta-row">
+              {% if s.port %}
+                <div><dt>Puerto</dt><dd>{{ s.port }}</dd></div>
+              {% endif %}
+              <div>
+                <dt>Jugadores</dt>
+                <dd>{{ s.players }}/{{ s.max_players }}</dd>
+              </div>
+            </div>
+          </dl>
+        </article>
+      {% else %}
+        <div class="empty-box empty-servers">
+          <strong>NO HAY SERVIDORES DISPONIBLES</strong>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="section-head section-spacer">
+      <div>
+        <p class="eyebrow">SERVIDORES ENCENDIDOS</p>
+        <h2>Arma 3</h2>
+      </div>
+    </div>
+    <div class="servers-grid">
+      {% for s in servers.arma3 %}
+        <article class="server-card server-on">
+          <div class="server-top">
+            <span class="status-badge status-on">
+              <span class="status-dot"></span> ON
+            </span>
+            <span class="server-type">{{ s.type }}</span>
+          </div>
+          <h3>{{ s.name }}</h3>
+          <dl class="server-meta">
+            <div>
+              <dt>Mapa</dt>
+              <dd>{{ s.map_name }}</dd>
+            </div>
+            <div>
+              <dt>Escenario / Misión</dt>
+              <dd>{{ s.scenario }}</dd>
+            </div>
+          </dl>
+        </article>
+      {% else %}
+        <div class="empty-box empty-servers">
+          <strong>NO HAY SERVIDORES DISPONIBLES</strong>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
